@@ -13,16 +13,16 @@ public class Main {
                 return;
             }
 
-            PricingPolicy policy;
+            ParkingSessionCreator creator;
             switch (scanner.nextLine().trim()) {
                 case "1":
-                    policy = new CarPricing();
+                    creator = new CarParkingSessionCreator();
                     break;
                 case "2":
-                    policy = new MotorcyclePricing();
+                    creator = new MotorcycleParkingSessionCreator();
                     break;
                 case "3":
-                    policy = new TruckPricing();
+                    creator = new TruckParkingSessionCreator();
                     break;
                 default:
                     System.out.println("Invalid vehicle choice. Please run again and choose 1, 2, or 3.");
@@ -35,8 +35,18 @@ public class Main {
             }
             try {
                 double hours = Double.parseDouble(scanner.nextLine().trim());
-                ParkingService service = new ParkingService(policy);
-                System.out.printf(Locale.ROOT, "Parking fee: %.2f MDL%n", service.calculateFee(hours));
+                ParkingTicket ticket = ParkingTicket.builder()
+                        .vehicleType(creator.getVehicleType())
+                        .hours(hours)
+                        .build();
+                ParkingService service = creator.createParkingService();
+                double fee = service.calculateFee(ticket.getHours());
+
+                ParkingLot parkingLot = ParkingLot.getInstance();
+                parkingLot.registerTicket(ticket);
+
+                System.out.printf(Locale.ROOT, "Parking fee: %.2f MDL%n", fee);
+                System.out.printf("Registered tickets: %d%n", parkingLot.getTicketCount());
             } catch (NumberFormatException e) {
                 System.out.println("Invalid duration. Enter a number such as 2 or 1.5.");
             } catch (IllegalArgumentException e) {
