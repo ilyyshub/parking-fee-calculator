@@ -1,0 +1,23 @@
+Passed 102 checks.
+PASS decoratorIndividualFees
+PASS decoratorBothOrders
+PASS facadeOrdersCalculationBeforeRegistration
+PASS facadeRejectsInvalidInputBeforeSubsystemCalls
+PASS facadeDoesNotRegisterFailedCalculation
+PASS proxyBlocksWithoutDelegation
+PASS proxyPassesArgumentsAndResultUnchanged
+PASS integratedFlowReusesFactoryAndSingleton
+PASS extensionNeedsOnlyNewDecorator
+Passed 9 structural tests.
+PASS console: both extras
+PASS console: visitor
+PASS console: no extras
+PASS console: covered
+PASS console: charging
+PASS console: zero
+PASS console: text
+PASS console: EOF
+PASS console: bad role
+PASS console: bad vehicle
+PASS console: bad extra
+PASS console: overflow
