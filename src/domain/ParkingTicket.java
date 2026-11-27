@@ -1,3 +1,5 @@
+package domain;
+
 public final class ParkingTicket {
     private final String vehicleType;
     private final double hours;

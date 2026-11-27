@@ -189,9 +189,9 @@ The design is consistent with ISP, but there is no meaningful interface-segregat
 Install a JDK supporting Java 8 or newer. Open Terminal in the project folder and execute:
 
 ```sh
-mkdir -p out
-javac -d out *.java
-java -cp out Main
+mkdir -p out/classes
+javac -d out/classes src/*/*.java
+java -cp out/classes app.Main
 ```
 
 Example interaction:

@@ -1,3 +1,5 @@
+package domain;
+
 public class ParkingService {
     private final PricingPolicy pricingPolicy;
 

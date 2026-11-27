@@ -1,3 +1,13 @@
+import app.Main;
+import domain.ParkingLot;
+import domain.ParkingService;
+import domain.ParkingTicket;
+import domain.PricingPolicy;
+import patterns.CarParkingSessionCreator;
+import patterns.MotorcycleParkingSessionCreator;
+import patterns.ParkingSessionCreator;
+import patterns.TruckParkingSessionCreator;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;

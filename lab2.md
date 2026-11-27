@@ -239,9 +239,9 @@ If database storage were added, a connection pool could supply reusable database
 Install a JDK supporting Java 8 or newer. Open Terminal in the project folder and execute:
 
 ```sh
-mkdir -p out
-javac -d out *.java
-java -cp out Main
+mkdir -p out/classes
+javac -d out/classes src/*/*.java
+java -cp out/classes app.Main
 ```
 
 Example interaction:
@@ -266,9 +266,9 @@ The project was compiled successfully with OpenJDK 25.0.1, including compilation
 To compile and run the tests from the project folder:
 
 ```sh
-mkdir -p out
-javac -d out *.java tests/ParkingPatternsTest.java
-java -cp out ParkingPatternsTest
+mkdir -p out/classes
+javac -d out/classes src/*/*.java tests/ParkingPatternsTest.java
+java -cp out/classes ParkingPatternsTest
 ```
 
 Expected output:

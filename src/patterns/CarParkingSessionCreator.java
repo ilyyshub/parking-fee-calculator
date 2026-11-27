@@ -1,3 +1,8 @@
+package patterns;
+
+import domain.CarPricing;
+import domain.PricingPolicy;
+
 public class CarParkingSessionCreator extends ParkingSessionCreator {
     @Override
     protected PricingPolicy createPricingPolicy() {

@@ -1,3 +1,13 @@
+package app;
+
+import domain.ParkingLot;
+import domain.ParkingService;
+import domain.ParkingTicket;
+import patterns.CarParkingSessionCreator;
+import patterns.MotorcycleParkingSessionCreator;
+import patterns.ParkingSessionCreator;
+import patterns.TruckParkingSessionCreator;
+
 import java.util.Locale;
 import java.util.Scanner;
 
