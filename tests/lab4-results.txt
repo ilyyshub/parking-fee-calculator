@@ -1,0 +1,6 @@
+PASS Command: constructing a request has no effect
+PASS Command: one invoker runs two different requests
+PASS State: unpaid exit and repeated payment are rejected
+PASS State: closed tickets reject both requests
+PASS Observer: two listeners receive committed changes and the fee
+PASS Observer: rejected requests and removed subscriptions stay silent
