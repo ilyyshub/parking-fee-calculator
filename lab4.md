@@ -16,14 +16,31 @@ The class diagrams below show relevant members only. Compartments separate names
 
 The console is the invoker. It prepares a payment command and a release command for the current checkout (the receiver). Either object can be passed to the same invocation line, `selected.execute()`. Constructing a command alone never changes the ticket.
 
+[Source excerpt](src/patterns/RecordPayment.java)
+
 ```java
-@Override
-public void execute() {
-    checkout.recordPayment();
+public final class RecordPayment implements CheckoutCommand {
+    private final TicketCheckout checkout;
+
+    public RecordPayment(TicketCheckout checkout) {
+        this.checkout = checkout;
+    }
+
+    @Override
+    public void execute() {
+        checkout.recordPayment();
+    }
 }
 ```
 
-This is the payment command's entire action. The release command delegates to a different receiver method. The shared interface lets the menu choose an action now and execute it later. The cost is a small class per action. A new command can reuse the invoker contract, though offering it in the menu requires a new menu choice. [Command interface](src/patterns/CheckoutCommand.java) · [Payment](src/patterns/RecordPayment.java) · [Release](src/patterns/ReleaseVehicle.java)
+The constructor binds the request to one checkout. When the invoker calls `execute()`, the receiver applies the payment rules. The same invoker can run `ReleaseVehicle` through the [command interface](src/patterns/CheckoutCommand.java).
+
+**Verification.** The first test creates a payment request and checks that the ticket stays unpaid until execution. The second runs payment and release through a list of commands and checks that the checkout reaches CLOSED.
+
+```text
+PASS Command: constructing a request has no effect
+PASS Command: one invoker runs two different requests
+```
 
 ### State - enforce the ticket lifecycle
 
@@ -33,13 +50,41 @@ This is the payment command's entire action. The release command delegates to a 
 
 `TicketCheckout` is the context. The three enum constants in `CheckoutState` each override the operations for paying and exiting. An unpaid ticket rejects exit, a paid ticket rejects another payment, and a closed ticket rejects both operations. Rejection preserves the current state. The initial pseudostate in the diagram leads to UNPAID. CLOSED is terminal for this session.
 
+[Source excerpt](src/domain/CheckoutState.java)
+
 ```java
-public void releaseVehicle() {
-    changeTo(state.exit());
-}
+UNPAID {
+    @Override
+    CheckoutState pay() {
+        return PAID;
+    }
+
+    @Override
+    CheckoutState exit() {
+        throw new IllegalStateException("Record payment before releasing the vehicle.");
+    }
+},
+PAID {
+    @Override
+    CheckoutState pay() {
+        throw new IllegalStateException("Payment has already been recorded.");
+    }
+
+    @Override
+    CheckoutState exit() {
+        return CLOSED;
+    }
+},
 ```
 
-Java dispatches `exit()` to the current state. Only PAID returns CLOSED. If the current state throws, `changeTo` never runs. This keeps the rules consistent for the console and any other command caller. The enum suits this small, fixed set of stages. Adding a stage requires editing the enum and reviewing its transitions. [State behavior](src/domain/CheckoutState.java) · [Context](src/domain/TicketCheckout.java)
+The [checkout context](src/domain/TicketCheckout.java) asks its current state to handle an action. For the same exit request, UNPAID throws before any update while PAID returns CLOSED.
+
+**Verification.** The first test checks the state immediately after each rejected request: early exit leaves it UNPAID and a second payment leaves it PAID. The second tries both actions after release and checks that the ticket stays CLOSED.
+
+```text
+PASS State: unpaid exit and repeated payment are rejected
+PASS State: closed tickets reject both requests
+```
 
 ### Observer - display a receipt after success
 
@@ -47,7 +92,25 @@ Java dispatches `exit()` to the current state. Only PAID returns CLOSED. If the 
 
 The checkout is the publisher. A subscriber implements `CheckoutListener`. The console subscribes a `CheckoutReceipt` when it opens the checkout. That listener prints the fee after payment and confirms release after closing. Additional listeners can subscribe to the same checkout.
 
+[Source excerpt](src/domain/TicketCheckout.java)
+
 ```java
+public void subscribe(CheckoutListener listener) {
+    listeners.add(Objects.requireNonNull(listener));
+}
+
+public void unsubscribe(CheckoutListener listener) {
+    listeners.remove(listener);
+}
+
+public void recordPayment() {
+    changeTo(state.pay());
+}
+
+public void releaseVehicle() {
+    changeTo(state.exit());
+}
+
 private void changeTo(CheckoutState next) {
     state = next;
     for (CheckoutListener listener : new ArrayList<>(listeners)) {
@@ -56,7 +119,14 @@ private void changeTo(CheckoutState next) {
 }
 ```
 
-Updating the state before sending the notification lets a listener read the committed value. Iterating a snapshot allows a listener to unsubscribe during delivery. Subscribers can change independently of payment and release logic. Delivery is synchronous, so a slow listener delays the caller and a throwing listener could interrupt delivery to later listeners. [Listener interface](src/patterns/CheckoutListener.java) · [Receipt](src/app/CheckoutReceipt.java)
+After a successful transition the publisher stores the new state, takes a snapshot of the subscribers, and sends each one the state and fee. Each subscriber implements [CheckoutListener](src/patterns/CheckoutListener.java), so the publisher can deliver the event without knowing how [the receipt](src/app/CheckoutReceipt.java) displays it.
+
+**Verification.** The first test attaches two listeners and checks the event order, the fee of 35 MDL, and that the new state is already visible during notification. The second verifies that a rejected release sends no event and that a removed listener receives no closing event.
+
+```text
+PASS Observer: two listeners receive committed changes and the fee
+PASS Observer: rejected requests and removed subscriptions stay silent
+```
 
 ## 3. Walkthrough and verification
 
@@ -68,12 +138,6 @@ java -cp out/classes app.Lab4Main
 ```
 
 Choose car (1), two hours (2), and both extras (3). The facade registers a ticket for **35 MDL**. Choose release (2) and the unpaid state refuses. Choose payment (1) and the payment command asks the checkout to record payment. UNPAID returns PAID and the listener prints the receipt. A second payment is refused. Release (2) now closes the ticket and the listener confirms release. Staff can also choose 0 to finish early.
-
-| Test pair | What the checks establish |
-| --- | --- |
-| Command | Constructing a payment request has no effect until execution. A single invoker executes two different requests in order. |
-| State | Early exit and duplicate payment preserve the current state. Both operations on a closed ticket are rejected. |
-| Observer | Two listeners receive the same successful transitions and fee. Failed operations and removed subscriptions produce no notification for that listener. |
 
 [Test source](tests/BehavioralPatternsTest.java) · [Recorded output](tests/lab4-results.txt) · [Console entry point](src/app/Lab4Main.java)
 
@@ -90,6 +154,12 @@ Choose car (1), two hours (2), and both extras (3). The facade registers a ticke
 | Template Method | Define an algorithm's sequence in a base method and let subclasses customize steps. | Fix a receipt-generation sequence but override how each format renders totals. |
 | Visitor | Add operations over different element types through double dispatch. | Run an audit over several ticket types by giving each an accept method. |
 
-## 5. Conclusion
+## 5. Conclusions and design limits
 
-One payment action uses all three patterns. Command carries the request, State decides whether payment is valid at this point, and Observer reports the successful change. This separation makes failure easy to demonstrate: attempting release too early changes neither the ticket state nor the receipt history.
+The most delicate part of checkout is deciding when a receipt may be printed. For example, releasing an unpaid vehicle must leave the ticket unpaid and must produce no release confirmation. The context first asks the state to validate the request, then stores the accepted transition, and only then notifies listeners. Testing both the state and the events exposes an ordering error that checking the console message alone could miss.
+
+Three changes would bring the design closer to the assignment rubric:
+
+- **Command.** The menu currently executes each request immediately. A staff action history could record successful commands and provide a practical reason to keep them after execution. A rejected release should leave that history untouched.
+- **State.** The enum implements the three stages through overridden methods. A separate state interface with three concrete classes would meet the requested class structure and allow an additional state to be defined without editing an enum.
+- **Observer.** The running application has one concrete observer, the receipt display. The tests exercise multiple subscribers using lambdas. A second application observer could maintain a checkout activity log, allowing staff to review events independently of what appeared on the terminal.
